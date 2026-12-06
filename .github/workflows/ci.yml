@@ -1,0 +1,84 @@
+# Maintained by Baysöz Labs <baysozlabs@proton.me>
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SEMGREP_SEND_METRICS: "off"
+
+jobs:
+  quality:
+    name: Tests, static analysis and security gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up uv and Python 3.13
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Create environment and install
+        run: |
+          uv venv
+          uv pip install -e .
+          uv pip install pytest ruff semgrep
+
+      - name: Run tests
+        run: uv run pytest -q
+
+      - name: Ruff
+        run: uv run ruff check --select E,F,W,S,B .
+
+      - name: Semgrep
+        run: uv run semgrep --config p/default --error .
+
+      - name: Version and attribution smoke test
+        run: uv run pqgate --version
+
+      - name: Gate demo on intentionally weak example (expects exit 1)
+        run: |
+          set +e
+          uv run pqgate scan examples --as-of 2026-01-01 --format sarif --output pqgate.sarif --fail-on high
+          code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "expected exit code 1 from intentionally weak example, got $code"
+            exit 1
+          fi
+
+      - name: CBOM round-trip
+        run: |
+          uv run pqgate inventory examples --as-of 2026-01-01 --output cbom.json
+          uv run pqgate validate cbom.json
+
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
+        with:
+          sarif_file: pqgate.sarif
+          category: baysoz-pqgate
+
+      - name: Upload CBOM and SARIF artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pqgate-artifacts
+          path: |
+            cbom.json
+            pqgate.sarif
+          if-no-files-found: warn

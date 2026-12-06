@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "baysoz-pqgate"
+version = "1.0.0"
+description = "Offline post-quantum cryptographic inventory, CycloneDX CBOM and SARIF migration gate — Baysöz Labs <baysozlabs@proton.me>"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+authors = [{ name = "Baysöz Labs", email = "baysozlabs@proton.me" }]
+keywords = [
+    "post-quantum",
+    "cryptography",
+    "cbom",
+    "sbom",
+    "sarif",
+    "appsec",
+    "red-team",
+    "compliance",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+dependencies = ["cryptography>=44.0.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.9", "semgrep>=1.100"]
+
+[project.urls]
+Homepage = "https://github.com/yazilimbaysoz-svg/baysoz-pqgate"
+Repository = "https://github.com/yazilimbaysoz-svg/baysoz-pqgate"
+Documentation = "https://github.com/yazilimbaysoz-svg/baysoz-pqgate/tree/main/docs"
+Issues = "https://github.com/yazilimbaysoz-svg/baysoz-pqgate/issues"
+Security = "https://github.com/yazilimbaysoz-svg/baysoz-pqgate/blob/main/SECURITY.md"
+
+[project.scripts]
+pqgate = "baysoz_pqgate.cli:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/baysoz_pqgate"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/README.md",
+    "/LICENSE",
+    "/SECURITY.md",
+    "/CHANGELOG.md",
+    "/PLAN.md",
+    "/pyproject.toml",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "S", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "S324"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
